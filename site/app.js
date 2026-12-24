@@ -425,8 +425,8 @@
 
   function adInsights(list) {
     const total = adTotals();
-    if (total.drr !== null && total.drr > DRR_TARGET) list.push(["warn", "bolt", "Реклама дорогая", `ДРР ${pct(total.drr)} при цели до ${DRR_TARGET}%. Стоит убрать запросы без заказов и снизить ставки там, где клики не превращаются в корзины.`]);
-    else if (total.drr !== null) list.push(["good", "check", "Реклама окупается", `ДРР ${pct(total.drr)} - в пределах цели ${DRR_TARGET}%. Можно аккуратно поднять дневной бюджет на кампаниях с заказами.`]);
+    if (total.drr !== null && total.drr > DRR_TARGET) list.push(["warn", "bolt", "ДРР выше ориентира", `ДРР ${pct(total.drr)} при ориентире до ${DRR_TARGET}%. Сверьте расход и заказы отдельно по зонам показа, прежде чем менять ставки.`]);
+    else if (total.drr !== null) list.push(["info", "check", "ДРР в пределах ориентира", `ДРР ${pct(total.drr)} при ориентире до ${DRR_TARGET}%. Перед изменением бюджета сверяйте цену заказа с маржой карточки.`]);
     const lowCtr = state.data.ads.campaigns.filter(campaign => campaign.views > 500 && campaign.ctr < CTR_LOW);
     if (lowCtr.length) list.push(["warn", "bolt", "Мало кликают", `У кампании ${lowCtr.map(campaign => campaign.id).join(", ")} CTR ниже ${CTR_LOW}%. Главное фото и цена не цепляют в выдаче - их стоит поменять первыми.`]);
   }
@@ -481,10 +481,25 @@
     renderInsights(renderWeekdays());
   }
 
+  function renderSnapshotStatus() {
+    const timestamp = Date.parse(state.data.generatedAt);
+    const dated = Number.isFinite(timestamp);
+    const updated = dated ? new Date(timestamp).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Moscow" }) : "";
+    const stale = dated && Date.now() - timestamp > 6 * 60 * 60 * 1000;
+    const missing = [...new Set(state.data.errors.map(error => error.section).filter(Boolean))];
+    const notes = [];
+    if (!dated) notes.push("Время сбора данных неизвестно.");
+    if (stale) notes.push("Срез старше шести часов. Перед изменением ставок сверьтесь с кабинетом WB.");
+    if (missing.length) notes.push(`Разделы без данных: ${missing.join(", ")}.`);
+    $("snapshotStatus").dataset.tone = state.data.demo ? "demo" : notes.length ? "warning" : "current";
+    $("updated").textContent = state.data.demo ? "Демо-данные" : dated ? `Обновлено ${updated} МСК` : "Свежесть отчёта неизвестна";
+    $("footUpdated").textContent = dated ? `Последнее обновление: ${updated} МСК` : "Время обновления неизвестно";
+    $("snapshotWarning").hidden = state.data.demo || !notes.length;
+    $("snapshotWarning").textContent = notes.join(" ");
+  }
+
   function renderAll() {
-    const updated = new Date(state.data.generatedAt).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    $("updated").textContent = state.data.demo ? "Демо-данные, настоящие появятся после подключения токена" : `Обновлено ${updated}`;
-    $("footUpdated").textContent = `Последнее обновление: ${updated}`;
+    renderSnapshotStatus();
     $("periodText").textContent = `Товары и реклама за ${shortDate(state.data.period.from)} - ${shortDate(state.data.period.to)}`;
     renderRegions();
     renderProducts();

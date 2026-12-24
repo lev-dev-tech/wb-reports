@@ -60,7 +60,8 @@
   <main>
     <section class="hero wrap" id="summary">
       <div class="hero-main reveal">
-        <div class="status"><span class="pulse"></span><span id="updated"></span></div>
+        <div class="status" id="snapshotStatus"><span class="pulse" aria-hidden="true"></span><span id="updated"></span></div>
+        <p class="snapshot-warning" id="snapshotWarning" role="status" hidden></p>
         <div class="hero-label">Заказано за <span id="rangeLabel">30 дней</span></div>
         <div class="hero-number"><span id="heroOrders">0</span><small>₽</small></div>
         <div class="hero-delta" id="heroDelta"></div>
