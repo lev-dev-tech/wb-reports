@@ -5,6 +5,7 @@ import { demoData } from "./demo.mjs";
 import { summarize } from "./summary.mjs";
 
 const OUTPUT = new URL("../site/data.enc.json", import.meta.url);
+const ORDERS_RATE_LIMIT_EXIT_CODE = 75;
 
 function required(name) {
   const value = process.env[name];
@@ -14,7 +15,10 @@ function required(name) {
 
 function refuseWithoutOrders(data) {
   const ordersError = data.errors.find(error => error.section === "Заказы");
-  if (ordersError) throw new Error(`Заказы не получены, оставляю прошлую версию сайта: ${ordersError.message}`);
+  if (!ordersError) return;
+
+  if (ordersError.message.startsWith("429 ")) process.exitCode = ORDERS_RATE_LIMIT_EXIT_CODE;
+  throw new Error(`Заказы не получены: ${ordersError.message}`);
 }
 
 async function main() {
@@ -30,5 +34,5 @@ async function main() {
 
 main().catch(error => {
   console.error(error.message);
-  process.exit(1);
+  process.exitCode ??= 1;
 });

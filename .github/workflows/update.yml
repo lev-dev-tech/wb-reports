@@ -30,12 +30,19 @@ jobs:
           WB_API_TOKEN: ${{ secrets.WB_API_TOKEN }}
           WB_ADS_TOKEN: ${{ secrets.WB_ADS_TOKEN }}
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ -z "$WB_API_TOKEN" ]; then
             echo "Токена WB пока нет - публикую демо-данные"
             node scripts/build.mjs --demo
           else
-            node scripts/build.mjs
+            status=0
+            node scripts/build.mjs || status=$?
+            if [ "$status" = 75 ] && [ "$EVENT_NAME" = push ]; then
+              node scripts/reuse-published-report.mjs
+            else
+              exit "$status"
+            fi
           fi
       - name: Сообщить о сбое в Telegram
         if: failure()
